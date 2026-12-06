@@ -170,6 +170,12 @@
       font-size: 13px
     }
 
+    .export-buttons {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px
+    }
+
     .export button {
       display: inline-flex;
       align-items: center;
@@ -187,6 +193,15 @@
 
     .export button:hover:not(:disabled) {
       background: #285b56
+    }
+
+    .export .filtered-download {
+      background: transparent;
+      color: var(--green)
+    }
+
+    .export .filtered-download:hover:not(:disabled) {
+      background: #e8dfc7
     }
 
     .export button:disabled {
@@ -669,7 +684,11 @@
         <!-- Eigene Setliste zum Sammeln und Tauschen -->
         <div class="export">
           <p>Du möchtest festhalten, welche Sets du bereits gemastert hast oder noch sammelst? Lade dir dafür eine einfache Excel-Liste mit Platz für deinen Sammelstatus und eigene Notizen herunter.</p>
-          <button id="downloadExcel" type="button" disabled>Excel herunterladen</button>
+          <p>Du kannst alle Sets oder nur deine aktuelle Auswahl herunterladen. Die eingestellte Sortierung wird dabei übernommen.</p>
+          <div class="export-buttons">
+            <button id="downloadExcel" type="button" disabled>Alle Sets herunterladen</button>
+            <button id="downloadFilteredExcel" class="filtered-download" type="button" disabled>Gefilterte Liste herunterladen</button>
+          </div>
         </div>
         <!-- Trefferanzahl und Aktualisierung -->
         <div class="status">
@@ -778,11 +797,17 @@
       });
     }
 
+    // Die aktuelle Auswahl wird für die Anzeige und den Excel-Download verwendet.
+    function filteredSets() {
+      const term = norm($('search').value), cat = $('category').value;
+      return sortSets(sets.filter(s => (!cat || s.category === cat) && norm(s.name).includes(term)));
+    }
+
     // Setnamen und Kategorien filtern, Treffer anzeigen
     function render() {
       if (!loaded) return;
-      const term = norm($('search').value), cat = $('category').value;
-      const filtered = sortSets(sets.filter(s => (!cat || s.category === cat) && norm(s.name).includes(term)));
+      const filtered = filteredSets();
+      $('downloadFilteredExcel').disabled = !filtered.length;
       const fragment = document.createDocumentFragment();
 
       for (const s of filtered) {
@@ -1072,17 +1097,19 @@
       return excelZip(files);
     }
 
-    // Die vollständige Liste unabhängig vom Suchfilter herunterladen
-    function downloadExcel() {
-      if (!loaded || !sets.length) return;
+    // Alle Sets oder nur die aktuelle Auswahl in der eingestellten Reihenfolge speichern
+    function downloadExcel(onlyFiltered = false) {
+      if (!loaded) return;
+      const list = onlyFiltered ? filteredSets() : sortSets([...sets]);
+      if (!list.length) return;
       try {
-        const file = new Blob(excelDatei(sortSets([...sets])), {
+        const file = new Blob(excelDatei(list), {
           type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
         });
         const url = URL.createObjectURL(file);
         const link = document.createElement('a');
         link.href = url;
-        link.download = 'Schokofrosch-Setliste.xlsx';
+        link.download = onlyFiltered ? 'Schokofrosch-Setliste-Auswahl.xlsx' : 'Schokofrosch-Setliste.xlsx';
         document.body.append(link);
         link.click();
         link.remove();
@@ -1107,7 +1134,8 @@
     $('reload').addEventListener('click',load);
 
     // Excel-Datei direkt im Browser erstellen
-    $('downloadExcel').addEventListener('click',downloadExcel);
+    $('downloadExcel').addEventListener('click',() => downloadExcel());
+    $('downloadFilteredExcel').addEventListener('click',() => downloadExcel(true));
 
     // Beim Öffnen die aktuelle Setliste laden
     load();
