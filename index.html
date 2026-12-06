@@ -149,6 +149,60 @@
       border: 1px solid var(--line)
     }
 
+    /* Setliste für die eigene Sammlung speichern */
+    .export {
+      margin: 14px 0 18px;
+      padding: 14px 0;
+      border-top: 1px solid var(--line);
+      border-bottom: 1px solid var(--line)
+    }
+
+    .export p {
+      margin: 0 0 10px;
+      font-size: 13px
+    }
+
+    .export-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px
+    }
+
+    .export-links a {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 9px 13px;
+      min-height: 40px;
+      border: 1px solid var(--green);
+      border-radius: 7px;
+      background: var(--green);
+      color: #fff;
+      font-size: 13px;
+      font-weight: bold;
+      text-decoration: none
+    }
+
+    .export-links a:hover {
+      background: #285b56
+    }
+
+    .export-links a + a {
+      background: transparent;
+      color: var(--green)
+    }
+
+    .export-links a + a:hover {
+      background: #e8dfc7
+    }
+
+    @media(max-width:600px) {
+      .export-links a {
+        flex: 1 1 135px;
+        text-align: center
+      }
+    }
+
     /* Ergebnistabelle */
     .tablewrap {
       overflow: auto;
@@ -592,6 +646,14 @@
           </div>
           <button id="reset" type="button">Zurücksetzen</button>
         </div>
+        <!-- Eigene Setliste zum Sammeln und Tauschen -->
+        <div class="export">
+          <p>Du möchtest festhalten, welche Sets du bereits gemastert hast oder noch sammelst? Speichere dir dafür deine eigene Liste.</p>
+          <div class="export-links">
+            <a id="downloadExcel" target="_blank" rel="noopener noreferrer">Excel herunterladen</a>
+            <a id="copySheet" target="_blank" rel="noopener noreferrer">Google-Sheets-Kopie erstellen</a>
+          </div>
+        </div>
         <!-- Trefferanzahl und Aktualisierung -->
         <div class="status">
           <span id="status" role="status" aria-live="polite">Setliste wird geladen …</span>
@@ -793,6 +855,11 @@
       $('search').focus()
     });
     $('reload').addEventListener('click',load);
+
+    // Die vollständige Tabelle herunterladen oder eine eigene Kopie anlegen
+    const spreadsheetUrl = 'https://docs.google.com/spreadsheets/d/' + SHEET_ID;
+    $('downloadExcel').href = spreadsheetUrl + '/export?format=xlsx';
+    $('copySheet').href = spreadsheetUrl + '/copy';
 
     // Beim Öffnen die aktuelle Setliste laden
     load();
