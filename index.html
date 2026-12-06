@@ -1003,10 +1003,10 @@
       const cell = (ref,value,style=0) =>
         `<c r="${ref}" s="${style}" t="inlineStr"><is><t xml:space="preserve">${excelXml(value)}</t></is></c>`;
 
-      // Eigene Angaben zur Sammlung stehen neben dem Sammelstatus.
-      const headings = ['Setname','Kategorie','Zum Set','Sammelstatus','Behalten','Sammeln','Notizen','Datum laut Katalog'];
+      // Sammelstatus und Notizen bleiben frei für die eigene Sammlung.
+      const headings = ['Setname','Kategorie','Zum Set','Sammelstatus','Notizen','Datum laut Katalog'];
       const rows = ['<row r="1">' + headings.map((name,i) =>
-        cell('ABCDEFGH'[i]+'1',name,1)).join('') + '</row>'];
+        cell('ABCDEF'[i]+'1',name,1)).join('') + '</row>'];
       const links = [], linkRelations = [];
 
       list.forEach((set,i) => {
@@ -1015,8 +1015,8 @@
           encodeURIComponent(set.name);
         rows.push(`<row r="${row}">` + cell('A'+row,set.name) +
           cell('B'+row,set.category) + cell('C'+row,'Set öffnen',2) +
-          cell('D'+row,'') + cell('E'+row,'') + cell('F'+row,'') + cell('G'+row,'') +
-          (set.date ? `<c r="H${row}" s="3"><v>${Date.parse(set.date+'T00:00:00Z')/86400000+25569}</v></c>` : cell('H'+row,'Unbekannt')) + '</row>');
+          cell('D'+row,'') + cell('E'+row,'') +
+          (set.date ? `<c r="F${row}" s="3"><v>${Date.parse(set.date+'T00:00:00Z')/86400000+25569}</v></c>` : cell('F'+row,'Unbekannt')) + '</row>');
         links.push(`<hyperlink ref="C${row}" r:id="rId${i+1}"/>`);
         linkRelations.push(`<Relationship Id="rId${i+1}" Type="${rel}/hyperlink" Target="${excelXml(url)}" TargetMode="External"/>`);
       });
@@ -1064,7 +1064,7 @@
           <cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>
         </styleSheet>`,
         'xl/worksheets/sheet1.xml': xml + `<worksheet xmlns="${ns}" xmlns:r="${rel}">
-          <dimension ref="A1:H${last}"/>
+          <dimension ref="A1:F${last}"/>
           <sheetViews><sheetView workbookViewId="0">
             <pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/>
             <selection pane="bottomLeft" activeCell="A2" sqref="A2"/>
@@ -1075,18 +1075,14 @@
             <col min="2" max="2" width="27" customWidth="1"/>
             <col min="3" max="3" width="18" customWidth="1"/>
             <col min="4" max="4" width="25" customWidth="1"/>
-            <col min="5" max="6" width="15" customWidth="1"/>
-            <col min="7" max="7" width="45" customWidth="1"/>
-            <col min="8" max="8" width="24" customWidth="1"/>
+            <col min="5" max="5" width="45" customWidth="1"/>
+            <col min="6" max="6" width="24" customWidth="1"/>
           </cols>
           <sheetData>${rows.join('')}</sheetData>
-          <autoFilter ref="A1:H${last}"/>
-          <dataValidations count="2">
+          <autoFilter ref="A1:F${last}"/>
+          <dataValidations count="1">
             <dataValidation type="list" allowBlank="1" showErrorMessage="0" sqref="D2:D${last}">
               <formula1>"Gemastert,Sammle ich,Behalte ich,Tausche ich,Noch offen"</formula1>
-            </dataValidation>
-            <dataValidation type="list" allowBlank="1" showErrorMessage="0" sqref="E2:F${last}">
-              <formula1>"Ja,Nein"</formula1>
             </dataValidation>
           </dataValidations>
           <hyperlinks>${links.join('')}</hyperlinks>
