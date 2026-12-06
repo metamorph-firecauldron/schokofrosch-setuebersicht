@@ -274,10 +274,20 @@
         margin: 10px auto;
         padding: 0 9px
       }
+      /* Auf dem Handy bekommt der schwebende Schokofrosch mehr Platz. */
       .hero {
         padding: 18px 15px;
-        grid-template-columns: 1fr 90px;
+        grid-template-columns: minmax(0,1fr) clamp(125px,42vw,220px);
         gap: 10px
+      }
+      .hero h1 {
+        font-size: clamp(16px,4.5vw,23px);
+        overflow-wrap: anywhere;
+        hyphens: auto;
+        margin: 8px 0 10px
+      }
+      .hero img {
+        max-height: 220px
       }
       .hero p {
         font-size: 13px
