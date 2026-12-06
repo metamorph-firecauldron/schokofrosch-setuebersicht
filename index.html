@@ -93,7 +93,7 @@
 
     .controls {
       display: grid;
-      grid-template-columns: minmax(0,1.5fr) minmax(0,1fr) auto;
+      grid-template-columns: minmax(0,1.3fr) minmax(0,1fr) minmax(0,1fr) auto;
       gap: 12px;
       align-items: end
     }
@@ -127,6 +127,14 @@
     :focus-visible {
       outline: 3px solid #a17b2f;
       outline-offset: 3px
+    }
+
+    .set-date {
+      display: block;
+      margin-top: 3px;
+      font-size: 11px;
+      font-weight: normal;
+      color: #53645d
     }
 
     /* Trefferanzeige und Aktualisierung */
@@ -300,9 +308,9 @@
         padding: 15px 10px
       }
       .controls {
-        grid-template-columns: 1fr auto
+        grid-template-columns: minmax(0,1fr)
       }
-      .search {
+      .search,#reset {
         grid-column: 1/-1
       }
       th,td {
@@ -647,6 +655,15 @@
             <option value="">Alle Kategorien</option>
             </select>
           </div>
+          <div>
+            <label for="sort">Sortierung</label>
+            <select id="sort">
+              <option value="az">Alphabetisch (A–Z)</option>
+              <option value="za">Alphabetisch (Z–A)</option>
+              <option value="oldest">Älteste Sets zuerst</option>
+              <option value="newest">Neueste Sets zuerst</option>
+            </select>
+          </div>
           <button id="reset" type="button">Zurücksetzen</button>
         </div>
         <!-- Eigene Setliste zum Sammeln und Tauschen -->
@@ -659,7 +676,10 @@
           <span id="status" role="status" aria-live="polite">Setliste wird geladen …</span>
           <button id="reload" type="button">Aktualisieren</button>
         </div>
-        <!-- Alphabetische Setliste -->
+        <p class="foot">Die zeitliche Reihenfolge verwendet das Datum laut Zauberhogwarts-Katalog.
+          Bilddateidaten und der erste Abruf dieser Liste werden dafür nicht verwendet.
+          Sets ohne bekanntes Katalogdatum stehen bei zeitlicher Sortierung am Ende.</p>
+        <!-- Sortierte Setliste -->
         <div class="tablewrap">
           <table>
             <thead>
@@ -731,11 +751,38 @@
       hasRendered = true;
     }
 
+    // Nur vollständige, gültige Kalendertage aus der Datumsspalte übernehmen.
+    function catalogDate(value) {
+      const iso = String(value ?? '').trim();
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) return null;
+      const [y,m,d] = iso.split('-').map(Number);
+      const day = new Date(Date.UTC(y,m-1,d));
+      return day.getUTCFullYear() === y && day.getUTCMonth() === m-1 && day.getUTCDate() === d ? iso : null;
+    }
+
+    function dateLabel(iso) {
+      return iso ? iso.slice(8,10)+'.'+iso.slice(5,7)+'.'+iso.slice(0,4) : 'unbekannt';
+    }
+
+    // Unbekannte Daten bleiben in beiden zeitlichen Richtungen am Ende.
+    function sortSets(list) {
+      const order = $('sort').value;
+      return list.sort((a,b) => {
+        if (order === 'oldest' || order === 'newest') {
+          if (!a.date && b.date) return 1;
+          if (a.date && !b.date) return -1;
+          if (a.date && b.date && a.date !== b.date)
+            return (a.date < b.date ? -1 : 1) * (order === 'newest' ? -1 : 1);
+        }
+        return collator.compare(a.name,b.name) * (order === 'za' ? -1 : 1);
+      });
+    }
+
     // Setnamen und Kategorien filtern, Treffer anzeigen
     function render() {
       if (!loaded) return;
       const term = norm($('search').value), cat = $('category').value;
-      const filtered = sets.filter(s => (!cat || s.category === cat) && norm(s.name).includes(term));
+      const filtered = sortSets(sets.filter(s => (!cat || s.category === cat) && norm(s.name).includes(term)));
       const fragment = document.createDocumentFragment();
 
       for (const s of filtered) {
@@ -743,6 +790,12 @@
         for (const t of [s.name, s.category]) {
           const td = document.createElement('td');
           td.textContent = t;
+          if (t === s.name) {
+            const date = document.createElement('small');
+            date.className = 'set-date';
+            date.textContent = 'Katalogdatum: ' + dateLabel(s.date);
+            td.append(date);
+          }
           tr.append(td)
         }
 
@@ -782,7 +835,7 @@
         const name = String(r.c?.[0]?.v ?? '').trim();
         const category = String(r.c?.[1]?.v ?? '').trim();
         if (/^[a-z0-9][a-z0-9_.-]*$/i.test(name) && category)
-          unique.set(name.toLowerCase(), {name, category});
+          unique.set(name.toLowerCase(), {name, category, date:catalogDate(r.c?.[2]?.v)});
       }
 
       if (!unique.size) throw Error('Leere Liste');
@@ -838,10 +891,10 @@
 
       const url = new URL('https://docs.google.com/spreadsheets/d/' + SHEET_ID + '/gviz/tq');
       url.searchParams.set('gid', SETS_GID);
-      url.searchParams.set('range', 'A1:B');
+      url.searchParams.set('range', 'A1:D');
       url.searchParams.set('headers', '1');
       url.searchParams.set('tqx', 'out:json;responseHandler:' + callback);
-      url.searchParams.set('tq', 'select A,B where A is not null');
+      url.searchParams.set('tq', 'select A,B,D where A is not null');
       script.src = url.href;
       document.head.append(script);
     }
@@ -925,9 +978,9 @@
       const cell = (ref,value,style=0) =>
         `<c r="${ref}" s="${style}" t="inlineStr"><is><t xml:space="preserve">${excelXml(value)}</t></is></c>`;
 
-      const headings = ['Setname','Kategorie','Zum Set','Sammelstatus','Notizen'];
+      const headings = ['Setname','Kategorie','Zum Set','Sammelstatus','Notizen','Datum laut Katalog'];
       const rows = ['<row r="1">' + headings.map((name,i) =>
-        cell('ABCDE'[i]+'1',name,1)).join('') + '</row>'];
+        cell('ABCDEF'[i]+'1',name,1)).join('') + '</row>'];
       const links = [], linkRelations = [];
 
       list.forEach((set,i) => {
@@ -936,7 +989,8 @@
           encodeURIComponent(set.name);
         rows.push(`<row r="${row}">` + cell('A'+row,set.name) +
           cell('B'+row,set.category) + cell('C'+row,'Set öffnen',2) +
-          cell('D'+row,'') + cell('E'+row,'') + '</row>');
+          cell('D'+row,'') + cell('E'+row,'') +
+          (set.date ? `<c r="F${row}" s="3"><v>${Date.parse(set.date+'T00:00:00Z')/86400000+25569}</v></c>` : cell('F'+row,'Unbekannt')) + '</row>');
         links.push(`<hyperlink ref="C${row}" r:id="rId${i+1}"/>`);
         linkRelations.push(`<Relationship Id="rId${i+1}" Type="${rel}/hyperlink" Target="${excelXml(url)}" TargetMode="External"/>`);
       });
@@ -963,6 +1017,7 @@
           <Relationship Id="rId2" Type="${rel}/styles" Target="styles.xml"/>
         </Relationships>`,
         'xl/styles.xml': xml + `<styleSheet xmlns="${ns}">
+          <numFmts count="1"><numFmt numFmtId="164" formatCode="dd.mm.yyyy"/></numFmts>
           <fonts count="3">
             <font><sz val="11"/><name val="Calibri"/></font>
             <font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font>
@@ -974,15 +1029,16 @@
           </fills>
           <borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders>
           <cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
-          <cellXfs count="3">
+          <cellXfs count="4">
             <xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>
             <xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/>
             <xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1"/>
+            <xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>
           </cellXfs>
           <cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>
         </styleSheet>`,
         'xl/worksheets/sheet1.xml': xml + `<worksheet xmlns="${ns}" xmlns:r="${rel}">
-          <dimension ref="A1:E${last}"/>
+          <dimension ref="A1:F${last}"/>
           <sheetViews><sheetView workbookViewId="0">
             <pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/>
             <selection pane="bottomLeft" activeCell="A2" sqref="A2"/>
@@ -994,9 +1050,10 @@
             <col min="3" max="3" width="18" customWidth="1"/>
             <col min="4" max="4" width="25" customWidth="1"/>
             <col min="5" max="5" width="45" customWidth="1"/>
+            <col min="6" max="6" width="24" customWidth="1"/>
           </cols>
           <sheetData>${rows.join('')}</sheetData>
-          <autoFilter ref="A1:E${last}"/>
+          <autoFilter ref="A1:F${last}"/>
           <dataValidations count="1">
             <dataValidation type="list" allowBlank="1" showErrorMessage="0" sqref="D2:D${last}">
               <formula1>"Gemastert,Sammle ich,Tausche ich,Noch offen"</formula1>
@@ -1014,7 +1071,7 @@
     function downloadExcel() {
       if (!loaded || !sets.length) return;
       try {
-        const file = new Blob(excelDatei(sets), {
+        const file = new Blob(excelDatei(sortSets([...sets])), {
           type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
         });
         const url = URL.createObjectURL(file);
@@ -1034,9 +1091,11 @@
     // Suchfeld, Kategorienfilter und Schaltflächen
     $('search').addEventListener('input',render);
     $('category').addEventListener('change',render);
+    $('sort').addEventListener('change',render);
     $('reset').addEventListener('click',() => {
       $('search').value = '';
       $('category').value = '';
+      $('sort').value = 'az';
       render();
       $('search').focus()
     });
