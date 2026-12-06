@@ -1,0 +1,801 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>Magische Schokofrosch-Setübersicht</title>
+  <!-- Gestaltung und Animationen -->
+  <style>
+    /* Grundfarben und Seitenlayout */
+    :root {
+      color-scheme: light;
+      --green: #173d40;
+      --gold: #e5c785;
+      --paper: #fbf8ef;
+      --ink: #173d40;
+      --line: #d5c6a5
+    }
+
+    * {
+      box-sizing: border-box
+    }
+
+    body {
+      margin: 0;
+      background: #e8e4d9;
+      color: var(--ink);
+      font: 16px/1.5 Arial,sans-serif
+    }
+
+    main {
+      max-width: 900px;
+      margin: 26px auto;
+      padding: 0 18px
+    }
+
+    /* Kopfbereich und Setanzahl */
+    .hero {
+      background: var(--green);
+      color: #f8f2e4;
+      border: 1px solid #bba06a;
+      border-radius: 16px 16px 0 0;
+      padding: 26px 28px;
+      display: grid;
+      grid-template-columns: 1fr minmax(100px,200px);
+      align-items: center;
+      gap: 20px
+    }
+
+    .eyebrow {
+      letter-spacing: .13em;
+      text-transform: uppercase;
+      font: 700 11px Georgia,serif;
+      color: var(--gold)
+    }
+
+    h1 {
+      font: 700 clamp(25px,5vw,39px)/1.15 Georgia,serif;
+      margin: 9px 0 14px
+    }
+
+    .hero p {
+      margin: 6px 0;
+      color: #d8e6e1
+    }
+
+    .number {
+      font: 700 39px/1.1 Georgia,serif;
+      color: var(--gold);
+      margin-top: 17px
+    }
+
+    .hero img {
+      width: 100%;
+      max-height: 200px;
+      object-fit: contain;
+      display: block
+    }
+
+    /* Suchbereich */
+    .panel {
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-top: 0;
+      border-radius: 0 0 16px 16px;
+      padding: 20px 24px
+    }
+
+    h2 {
+      font: 700 21px Georgia,serif;
+      margin: 0 0 13px
+    }
+
+    .controls {
+      display: grid;
+      grid-template-columns: minmax(0,1.5fr) minmax(0,1fr) auto;
+      gap: 12px;
+      align-items: end
+    }
+
+    label {
+      display: block;
+      font-weight: bold;
+      font-size: 13px;
+      margin: 0 0 5px
+    }
+
+    input,select,button {
+      width: 100%;
+      font: inherit;
+      padding: 11px 12px;
+      border: 1px solid #aeb8ac;
+      border-radius: 7px;
+      background: white;
+      color: var(--ink);
+      min-height: 45px
+    }
+
+    button {
+      width: auto;
+      cursor: pointer;
+      background: var(--green);
+      color: white;
+      border-color: var(--green)
+    }
+
+    :focus-visible {
+      outline: 3px solid #a17b2f;
+      outline-offset: 3px
+    }
+
+    /* Trefferanzeige und Aktualisierung */
+    .status {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      font-size: 13px;
+      margin: 17px 0 10px
+    }
+
+    .status button {
+      font-size: 13px;
+      min-height: 32px;
+      padding: 5px 10px;
+      background: transparent;
+      color: var(--green);
+      border: 1px solid var(--line)
+    }
+
+    /* Ergebnistabelle */
+    .tablewrap {
+      overflow: auto;
+      border: 1px solid var(--line);
+      border-radius: 8px
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      table-layout: fixed
+    }
+
+    thead {
+      background: #d5b66f;
+      color: var(--green)
+    }
+
+    th,td {
+      padding: 10px 12px;
+      overflow-wrap: anywhere
+    }
+
+    th {
+      font: 700 14px Georgia,serif
+    }
+
+    th: nth-child(1) {
+      width: 43%
+    }
+
+    th: nth-child(2) {
+      width: 32%
+    }
+
+    th: nth-child(3) {
+      width: 25%
+    }
+
+    tbody tr:nth-child(even) {
+      background: #edf2ed
+    }
+
+    tbody tr+tr {
+      border-top: 1px solid #e4e6dc
+    }
+
+    a {
+      color: #245e55;
+      text-underline-offset: 3px
+    }
+
+    td a {
+      font-size: 14px;
+      font-weight: bold
+    }
+
+    .empty {
+      padding: 25px;
+      text-align: center
+    }
+
+    .foot {
+      font-size: 12px;
+      margin: 16px 0 0;
+      color: #4f625d
+    }
+
+    footer {
+      font-size: 12px;
+      text-align: center;
+      margin: 15px 0;
+      color: #53645d
+    }
+
+    /* Darstellung auf kleinen Bildschirmen */
+    @media(max-width:600px) {
+      main {
+        margin: 10px auto;
+        padding: 0 9px
+      }
+      .hero {
+        padding: 18px 15px;
+        grid-template-columns: 1fr 90px;
+        gap: 10px
+      }
+      .hero p {
+        font-size: 13px
+      }
+      .panel {
+        padding: 15px 10px
+      }
+      .controls {
+        grid-template-columns: 1fr auto
+      }
+      .search {
+        grid-column: 1/-1
+      }
+      th,td {
+        padding: 9px 7px;
+        font-size: 13px
+      }
+      td a {
+        font-size: 12px
+      }
+      .number {
+        font-size: 33px
+      }
+      th: nth-child(1) {
+        width: 43%
+      }
+      th: nth-child(2) {
+        width: 30%
+      }
+      th: nth-child(3) {
+        width: 27%
+      }
+    }
+
+    /* Magische Gestaltung – rein lokal, ohne weitere Dienste */
+    :root {
+      --gold-light: #ffe7ab;
+      --night: #102d30
+    }
+
+    body {
+      background: radial-gradient(ellipse at 50% 0%,#456863 0%,#1e3e40 44%,#10292e 100%);
+      background-attachment: fixed;
+      min-height: 100vh
+    }
+
+    main {
+      position: relative;
+      max-width: 900px;
+      margin-top: 32px;
+      margin-bottom: 32px
+    }
+
+    .hero {
+      position: relative;
+      isolation: isolate;
+      overflow: hidden;
+      background: radial-gradient(ellipse at 90% 25%,#38615a 0%,transparent 55%),linear-gradient(145deg,#102c30,#173d40 55%,#112e33);
+      border: 1px solid #d5b66f;
+      box-shadow: 0 0 25px #e5c78530,inset 0 0 34px #e5c7850c
+    }
+
+    .hero:before {
+      content: "";
+      position: absolute;
+      inset: 7px;
+      border: 1px solid #e5c78545;
+      border-radius: 11px 11px 0 0;
+      pointer-events: none;
+      z-index: -1
+    }
+
+    .hero>div:not(.magic-stars) {
+      position: relative;
+      z-index: 1
+    }
+
+    .hero h1 {
+      color: #f9edce;
+      text-shadow: 0 2px 6px #0008,0 0 22px #e5c78540
+    }
+
+    .hero .eyebrow {
+      letter-spacing: .18em
+    }
+
+    .hero img {
+      position: relative;
+      z-index: 1;
+      filter: drop-shadow(0 6px 12px #0007) drop-shadow(0 0 12px #e5c78540);
+      animation: chocolate-float 5s ease-in-out infinite
+    }
+
+    .number {
+      text-shadow: 0 0 18px #e5c78555;
+      font-variant-numeric: tabular-nums
+    }
+
+    /* Funkelnde Sterne und Animationen */
+    .magic-stars {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 0
+    }
+
+    .magic-stars span {
+      position: absolute;
+      left: var(--x);
+      top: var(--y);
+      width: var(--s);
+      height: var(--s);
+      background: #ffe5a0;
+      border-radius: 50%;
+      box-shadow: 0 0 7px 2px #e5c78570;
+      opacity: .35;
+      animation: twinkle var(--d) ease-in-out infinite;
+      animation-delay: var(--delay)
+    }
+
+    .magic-stars span:nth-child(4n) {
+      border-radius: 0;
+      clip-path: polygon(50% 0,58% 42%,100% 50%,58% 58%,50% 100%,42% 58%,0 50%,42% 42%);
+      box-shadow: none;
+      background: #fff0bd
+    }
+
+    @keyframes twinkle {
+      0%,100% {
+        opacity: .12;
+        transform: translateY(4px) scale(.65)
+      }
+      50% {
+        opacity: .85;
+        transform: translateY(-9px) scale(1.25)
+      }
+    }
+
+    @keyframes chocolate-float {
+      0%,100% {
+        transform: translateY(0)
+      }
+      50% {
+        transform: translateY(-5px)
+      }
+    }
+
+    /* Goldene Ornamente */
+    .magic-divider {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      color: #a47b37;
+      font: 17px Georgia,serif;
+      margin: 0 0 16px
+    }
+
+    .magic-divider:before,.magic-divider:after {
+      content: "";
+      height: 1px;
+      flex: 1;
+      background: linear-gradient(90deg,transparent,#c8a664,transparent)
+    }
+
+    .panel {
+      box-shadow: 0 20px 50px #06171b55;
+      border-color: #c7a86a;
+      background: linear-gradient(120deg,#fffaf0,#fbf8ef 60%,#f7f0df)
+    }
+
+    .panel h2 {
+      color: #173d40
+    }
+
+    input,select {
+      transition: border-color .2s,box-shadow .2s
+    }
+
+    input: focus,select:focus {
+      border-color: #a17b2f;
+      box-shadow: 0 0 0 3px #d5b66f40,0 0 14px #e5c78555
+    }
+
+    button {
+      transition: background .2s,box-shadow .2s,transform .2s
+    }
+
+    button: hover:not(:disabled) {
+      background: #285b56;
+      box-shadow: 0 0 12px #c5a36355
+    }
+
+    button: active:not(:disabled) {
+      transform: translateY(1px)
+    }
+
+    .status button:hover:not(:disabled) {
+      background: #e8dfc7
+    }
+
+    thead {
+      background: linear-gradient(100deg,#d2b16a,#f0d99b 50%,#d2b16a)
+    }
+
+    tbody tr {
+      transition: background .18s
+    }
+
+    tbody tr:hover {
+      background: #f3e5b9
+    }
+
+    td a:hover {
+      color: #8b632b
+    }
+
+    .status span {
+      font-variant-numeric: tabular-nums
+    }
+
+    footer {
+      color: #ebd9b3;
+      letter-spacing: .07em;
+      text-shadow: 0 1px 3px #0006
+    }
+
+    @media(max-width:600px) {
+      main {
+        margin: 10px auto
+      }
+      .hero {
+        padding: 18px 15px
+      }
+      .hero:before {
+        inset: 5px
+      }
+    }
+
+    /* Bewegung reduzieren, wenn im Gerät gewünscht */
+    @media(prefers-reduced-motion:reduce) {
+      .hero img,.magic-stars span {
+        animation: none!important
+      }
+      input,select,button,tbody tr {
+        transition: none!important
+      }
+    }
+
+    .tablewrap {
+      max-height: min(65vh,640px);
+      overflow: auto;
+      scrollbar-gutter: stable;
+      overscroll-behavior: contain
+    }
+
+    thead {
+      position: sticky;
+      top: 0;
+      z-index: 2
+    }
+
+    @media(max-width:600px) {
+      /* Scrollbereich und fixierte Tabellenüberschrift */
+    .tablewrap {
+        max-height: 62vh
+      }
+    }
+  </style>
+</head>
+<body>
+    <main>
+      <!-- Titelbereich -->
+      <header class="hero">
+        <!-- Magische Funken -->
+        <div class="magic-stars" aria-hidden="true">
+          <span style="--x:9%;--y:16%;--s:9px;--d:3s;--delay:-0.00s">
+          </span>
+          <span style="--x:46%;--y:39%;--s:3px;--d:3.7s;--delay:-0.53s">
+          </span>
+          <span style="--x:83%;--y:62%;--s:4px;--d:4.4s;--delay:-1.06s">
+          </span>
+          <span style="--x:24%;--y:85%;--s:2px;--d:5.1s;--delay:-1.59s">
+          </span>
+          <span style="--x:61%;--y:18%;--s:9px;--d:5.8s;--delay:-2.12s">
+          </span>
+          <span style="--x:2%;--y:41%;--s:4px;--d:3s;--delay:-2.65s">
+          </span>
+          <span style="--x:39%;--y:64%;--s:2px;--d:3.7s;--delay:-3.18s">
+          </span>
+          <span style="--x:76%;--y:87%;--s:3px;--d:4.4s;--delay:-3.71s">
+          </span>
+          <span style="--x:17%;--y:20%;--s:9px;--d:5.1s;--delay:-4.24s">
+          </span>
+          <span style="--x:54%;--y:43%;--s:2px;--d:5.8s;--delay:-0.00s">
+          </span>
+          <span style="--x:91%;--y:66%;--s:3px;--d:3s;--delay:-0.53s">
+          </span>
+          <span style="--x:32%;--y:89%;--s:4px;--d:3.7s;--delay:-1.06s">
+          </span>
+          <span style="--x:69%;--y:22%;--s:9px;--d:4.4s;--delay:-1.59s">
+          </span>
+          <span style="--x:10%;--y:45%;--s:3px;--d:5.1s;--delay:-2.12s">
+          </span>
+          <span style="--x:47%;--y:68%;--s:4px;--d:5.8s;--delay:-2.65s">
+          </span>
+          <span style="--x:84%;--y:91%;--s:2px;--d:3s;--delay:-3.18s">
+          </span>
+          <span style="--x:25%;--y:24%;--s:9px;--d:3.7s;--delay:-3.71s">
+          </span>
+          <span style="--x:62%;--y:47%;--s:4px;--d:4.4s;--delay:-4.24s">
+          </span>
+          <span style="--x:3%;--y:70%;--s:2px;--d:5.1s;--delay:-0.00s">
+          </span>
+          <span style="--x:40%;--y:93%;--s:3px;--d:5.8s;--delay:-0.53s">
+          </span>
+          <span style="--x:77%;--y:26%;--s:9px;--d:3s;--delay:-1.06s">
+          </span>
+          <span style="--x:18%;--y:49%;--s:2px;--d:3.7s;--delay:-1.59s">
+          </span>
+          <span style="--x:55%;--y:72%;--s:3px;--d:4.4s;--delay:-2.12s">
+          </span>
+          <span style="--x:92%;--y:5%;--s:4px;--d:5.1s;--delay:-2.65s">
+          </span>
+          <span style="--x:33%;--y:28%;--s:9px;--d:5.8s;--delay:-3.18s">
+          </span>
+          <span style="--x:70%;--y:51%;--s:3px;--d:3s;--delay:-3.71s">
+          </span>
+        </div>
+        <div>
+          <div class="eyebrow">Zauberhogwarts · Schokofrösche</div>
+          <h1>Magische Schokofrosch-Setübersicht</h1>
+          <p>Alle Schokofroschsets von A bis Z.</p>
+          <div class="number" id="total">–</div>
+          <p>Sets in der Liste</p>
+          <p>Sonntags ca. 6–7 Uhr wird auf neue Sets geprüft.</p>
+        </div>
+        <img src="https://www.dropbox.com/scl/fi/3rkbb9zgivqmdy5qolj13/Zur-Schokofroschliste-Profil-400px.png?rlkey=vv59vy2f3iciyp37lpmsblj9g&amp;st=sxircpn7&amp;raw=1" alt="Schokofrosch-Verpackung" onerror="this.hidden=true;this.style.display='none'">
+      </header>
+      <!-- Suche und Setübersicht -->
+      <section class="panel">
+        <div class="magic-divider" aria-hidden="true">✦ &nbsp; ✧ &nbsp; ✦</div>
+        <h2>Sets finden</h2>
+        <!-- Suchfeld und Kategorienfilter -->
+        <div class="controls">
+          <div class="search">
+            <label for="search">Setname suchen</label>
+            <input id="search" type="search" placeholder="z. B. Hogwarts" autocomplete="off" spellcheck="false">
+          </div>
+          <div>
+            <label for="category">Kategorie wählen</label>
+            <select id="category">
+            <option value="">Alle Kategorien</option>
+            </select>
+          </div>
+          <button id="reset" type="button">Zurücksetzen</button>
+        </div>
+        <!-- Trefferanzahl und Aktualisierung -->
+        <div class="status">
+          <span id="status" role="status" aria-live="polite">Setliste wird geladen …</span>
+          <button id="reload" type="button">Aktualisieren</button>
+        </div>
+        <!-- Alphabetische Setliste -->
+        <div class="tablewrap">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Setname</th>
+                <th scope="col">Kategorie</th>
+                <th scope="col">Zum Set</th>
+              </tr>
+            </thead>
+            <tbody id="results">
+            </tbody>
+          </table>
+          <div id="empty" class="empty" hidden>
+          </div>
+        </div>
+      </section>
+      <!-- Abschluss -->
+      <footer>Viel Spaß beim Sammeln!</footer>
+    </main>
+
+  <script>
+    'use strict';
+
+    // Datenquelle und allgemeine Einstellungen
+    const SHEET_ID = '1KTdCDdMdbUBfNLHIhPn_M3wF2_Td3vNja91lFq_CpOU';
+    const SETS_GID = '463453546';
+    const $ = id => document.getElementById(id);
+    const collator = new Intl.Collator('de', {sensitivity:'base', numeric:true});
+
+    let sets = [], loaded = false, busy = false, requestId = 0;
+
+    // Suchbegriffe vereinheitlichen
+    function norm(s) {
+      return String(s).normalize('NFKC').toLocaleLowerCase('de').trim();
+    }
+
+    // Sanfter Übergang beim Verkleinern und Vergrößern der Tabelle
+    let tableAnimation = null, hasRendered = false;
+
+    function updateResults(fragment, count) {
+      const wrap = document.querySelector('.tablewrap');
+      const previousHeight = wrap.getBoundingClientRect().height;
+
+      if (tableAnimation) {
+        tableAnimation.cancel();
+        tableAnimation = null;
+      }
+
+      $('results').replaceChildren(fragment);
+      $('empty').hidden = count > 0;
+      $('empty').textContent = 'Keine passenden Sets gefunden.';
+      wrap.scrollTop = 0;
+
+      const nextHeight = wrap.getBoundingClientRect().height;
+
+      if (hasRendered &&
+          !window.matchMedia('(prefers-reduced-motion: reduce)').matches &&
+          typeof wrap.animate === 'function' &&
+          Math.abs(nextHeight - previousHeight) > 2) {
+        tableAnimation = wrap.animate(
+          [{height:previousHeight+'px'}, {height:nextHeight+'px'}],
+          {duration:380, easing:'cubic-bezier(.22,.7,.26,1)'}
+        );
+        const active = tableAnimation;
+        active.onfinish = () => {
+          if (tableAnimation === active) tableAnimation = null;
+        };
+      }
+      hasRendered = true;
+    }
+
+    // Setnamen und Kategorien filtern, Treffer anzeigen
+    function render() {
+      if (!loaded) return;
+      const term = norm($('search').value), cat = $('category').value;
+      const filtered = sets.filter(s => (!cat || s.category === cat) && norm(s.name).includes(term));
+      const fragment = document.createDocumentFragment();
+
+      for (const s of filtered) {
+        const tr = document.createElement('tr');
+        for (const t of [s.name, s.category]) {
+          const td = document.createElement('td');
+          td.textContent = t;
+          tr.append(td)
+        }
+
+        // Verlinkung zum jeweiligen Originalset
+        const td = document.createElement('td'), a = document.createElement('a');
+        a.textContent = 'Set öffnen ↗';
+        a.href = 'https://www.zauberhogwarts.de/schokofroesche/katalog/set.html?set=' + encodeURIComponent(s.name);
+        a.target = '_blank';
+        a.rel = 'noopener noreferrer';
+        td.append(a);
+        tr.append(td);
+        fragment.append(tr)
+      }
+
+      updateResults(fragment, filtered.length);
+      $('status').textContent = filtered.length.toLocaleString('de-DE') + ' von ' +
+        sets.length.toLocaleString('de-DE') + ' Sets gefunden';
+    }
+
+    // Fehlermeldungen beim Laden
+    function showError() {
+      if (loaded) {
+        $('status').textContent = 'Aktualisierung fehlgeschlagen. Die zuletzt geladenen Sets bleiben sichtbar.';
+      } else {
+        $('status').textContent = 'Setliste konnte nicht geladen werden.';
+        $('empty').hidden = false;
+        $('empty').textContent = 'Bitte versuche es erneut. Die Google-Tabelle muss für alle mit dem Link lesbar sein.';
+      }
+    }
+
+    // Geladene Sets prüfen, sortieren und Kategorien aufbauen
+    function install(data) {
+      if (data.status === 'error' || !Array.isArray(data.table?.rows)) throw Error('Ungültige Datenquelle');
+      const unique = new Map();
+
+      for (const r of data.table.rows) {
+        const name = String(r.c?.[0]?.v ?? '').trim();
+        const category = String(r.c?.[1]?.v ?? '').trim();
+        if (/^[a-z0-9][a-z0-9_.-]*$/i.test(name) && category)
+          unique.set(name.toLowerCase(), {name, category});
+      }
+
+      if (!unique.size) throw Error('Leere Liste');
+      sets = [...unique.values()].sort((a,b) => collator.compare(a.name,b.name));
+
+      const old = $('category').value;
+      $('category').replaceChildren(
+        new Option('Alle Kategorien',''),
+        ...[...new Set(sets.map(s => s.category))].sort(collator.compare).map(c => new Option(c,c))
+      );
+      if ([...$('category').options].some(o => o.value === old)) $('category').value = old;
+
+      $('total').textContent = sets.length.toLocaleString('de-DE');
+      loaded = true;
+      render();
+    }
+
+    // Setliste aus Google Sheets abrufen (nur lesender Zugriff)
+    function load() {
+      if (busy) return;
+      busy = true;
+      $('reload').disabled = true;
+      $('status').textContent = 'Setliste wird geladen …';
+
+      const id = ++requestId, callback = 'zhkData_' + id, script = document.createElement('script');
+      let completed = false;
+
+      const finish = (error,data) => {
+        if (completed) return;
+        completed = true;
+        clearTimeout(timer);
+        script.remove();
+        delete window[callback];
+        busy = false;
+        $('reload').disabled = false;
+
+        if (error) {
+          showError();
+          return
+        }
+
+        try {
+          install(data)
+        } catch (e) {
+          showError()
+        }
+      };
+
+      window[callback] = data => finish(false,data);
+      const timer = setTimeout(() => finish(true),20000);
+      script.onerror = () => finish(true);
+
+      const url = new URL('https://docs.google.com/spreadsheets/d/' + SHEET_ID + '/gviz/tq');
+      url.searchParams.set('gid', SETS_GID);
+      url.searchParams.set('range', 'A1:B');
+      url.searchParams.set('headers', '1');
+      url.searchParams.set('tqx', 'out:json;responseHandler:' + callback);
+      url.searchParams.set('tq', 'select A,B where A is not null');
+      script.src = url.href;
+      document.head.append(script);
+    }
+
+    // Suchfeld, Kategorienfilter und Schaltflächen
+    $('search').addEventListener('input',render);
+    $('category').addEventListener('change',render);
+    $('reset').addEventListener('click',() => {
+      $('search').value = '';
+      $('category').value = '';
+      render();
+      $('search').focus()
+    });
+    $('reload').addEventListener('click',load);
+
+    // Beim Öffnen die aktuelle Setliste laden
+    load();
+  </script>
+</body>
+</html>
