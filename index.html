@@ -168,7 +168,7 @@
       gap: 8px
     }
 
-    .export-links a {
+    .export-links > * {
       display: inline-flex;
       align-items: center;
       justify-content: center;
@@ -183,21 +183,26 @@
       text-decoration: none
     }
 
-    .export-links a:hover {
+    .export-links button:hover:not(:disabled) {
       background: #285b56
     }
 
-    .export-links a + a {
+    .export-links button:disabled {
+      opacity: .5;
+      cursor: not-allowed
+    }
+
+    .export-links a {
       background: transparent;
       color: var(--green)
     }
 
-    .export-links a + a:hover {
+    .export-links a:hover {
       background: #e8dfc7
     }
 
     @media(max-width:600px) {
-      .export-links a {
+      .export-links > * {
         flex: 1 1 135px;
         text-align: center
       }
@@ -648,9 +653,9 @@
         </div>
         <!-- Eigene Setliste zum Sammeln und Tauschen -->
         <div class="export">
-          <p>Du möchtest festhalten, welche Sets du bereits gemastert hast oder noch sammelst? Speichere dir dafür deine eigene Liste.</p>
+          <p>Du möchtest festhalten, welche Sets du bereits gemastert hast oder noch sammelst? Lade dir dafür eine einfache Excel-Liste mit Platz für deinen Sammelstatus und eigene Notizen herunter – ganz ohne Google-Konto.</p>
           <div class="export-links">
-            <a id="downloadExcel" target="_blank" rel="noopener noreferrer">Excel herunterladen</a>
+            <button id="downloadExcel" type="button" disabled>Excel herunterladen</button>
             <a id="copySheet" target="_blank" rel="noopener noreferrer">Google-Sheets-Kopie erstellen</a>
           </div>
         </div>
@@ -797,6 +802,7 @@
 
       $('total').textContent = sets.length.toLocaleString('de-DE');
       loaded = true;
+      $('downloadExcel').disabled = false;
       render();
     }
 
@@ -845,6 +851,191 @@
       document.head.append(script);
     }
 
+    // Sonderzeichen in den XML-Dateien richtig darstellen
+    function excelXml(value) {
+      return String(value).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g,'')
+        .replace(/[&<>"']/g,c => ({
+          '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&apos;'
+        })[c]);
+    }
+
+    // XLSX als unkomprimiertes ZIP-Archiv zusammenstellen (ohne zusätzliche Bibliothek)
+    function excelZip(files) {
+      const encoder = new TextEncoder();
+      const parts = [], directory = [];
+      let offset = 0, directorySize = 0;
+
+      function crc32(bytes) {
+        let crc = 0xffffffff;
+        for (const byte of bytes) {
+          crc ^= byte;
+          for (let bit = 0; bit < 8; bit++)
+            crc = (crc >>> 1) ^ ((crc & 1) ? 0xedb88320 : 0);
+        }
+        return (crc ^ 0xffffffff) >>> 0;
+      }
+
+      for (const [path, content] of Object.entries(files)) {
+        const name = encoder.encode(path);
+        const data = encoder.encode(content);
+        const crc = crc32(data);
+
+        const header = new Uint8Array(30);
+        const h = new DataView(header.buffer);
+        h.setUint32(0,0x04034b50,true);
+        h.setUint16(4,20,true);
+        h.setUint16(6,0x0800,true);
+        h.setUint16(12,33,true);
+        h.setUint32(14,crc,true);
+        h.setUint32(18,data.length,true);
+        h.setUint32(22,data.length,true);
+        h.setUint16(26,name.length,true);
+        parts.push(header,name,data);
+
+        const record = new Uint8Array(46);
+        const d = new DataView(record.buffer);
+        d.setUint32(0,0x02014b50,true);
+        d.setUint16(4,20,true);
+        d.setUint16(6,20,true);
+        d.setUint16(8,0x0800,true);
+        d.setUint16(14,33,true);
+        d.setUint32(16,crc,true);
+        d.setUint32(20,data.length,true);
+        d.setUint32(24,data.length,true);
+        d.setUint16(28,name.length,true);
+        d.setUint32(42,offset,true);
+        directory.push(record,name);
+
+        offset += header.length + name.length + data.length;
+        directorySize += record.length + name.length;
+      }
+
+      const end = new Uint8Array(22);
+      const e = new DataView(end.buffer);
+      const count = Object.keys(files).length;
+      e.setUint32(0,0x06054b50,true);
+      e.setUint16(8,count,true);
+      e.setUint16(10,count,true);
+      e.setUint32(12,directorySize,true);
+      e.setUint32(16,offset,true);
+      return [...parts,...directory,end];
+    }
+
+    // Eine einfache, bearbeitbare Sammelliste aufbauen
+    function excelDatei(list) {
+      const ns = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main';
+      const rel = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+      const pkg = 'http://schemas.openxmlformats.org/package/2006/relationships';
+      const xml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+      const cell = (ref,value,style=0) =>
+        `<c r="${ref}" s="${style}" t="inlineStr"><is><t xml:space="preserve">${excelXml(value)}</t></is></c>`;
+
+      const headings = ['Setname','Kategorie','Zum Set','Sammelstatus','Notizen'];
+      const rows = ['<row r="1">' + headings.map((name,i) =>
+        cell('ABCDE'[i]+'1',name,1)).join('') + '</row>'];
+      const links = [], linkRelations = [];
+
+      list.forEach((set,i) => {
+        const row = i+2;
+        const url = 'https://www.zauberhogwarts.de/schokofroesche/katalog/set.html?set=' +
+          encodeURIComponent(set.name);
+        rows.push(`<row r="${row}">` + cell('A'+row,set.name) +
+          cell('B'+row,set.category) + cell('C'+row,'Set öffnen',2) +
+          cell('D'+row,'') + cell('E'+row,'') + '</row>');
+        links.push(`<hyperlink ref="C${row}" r:id="rId${i+1}"/>`);
+        linkRelations.push(`<Relationship Id="rId${i+1}" Type="${rel}/hyperlink" Target="${excelXml(url)}" TargetMode="External"/>`);
+      });
+
+      const last = list.length+1;
+      const files = {
+        '[Content_Types].xml': xml + `
+          <Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
+            <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
+            <Default Extension="xml" ContentType="application/xml"/>
+            <Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>
+            <Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>
+            <Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>
+          </Types>`,
+        '_rels/.rels': xml + `<Relationships xmlns="${pkg}">
+          <Relationship Id="rId1" Type="${rel}/officeDocument" Target="xl/workbook.xml"/>
+        </Relationships>`,
+        'xl/workbook.xml': xml + `<workbook xmlns="${ns}" xmlns:r="${rel}">
+          <bookViews><workbookView/></bookViews>
+          <sheets><sheet name="Schokofroschsets" sheetId="1" r:id="rId1"/></sheets>
+        </workbook>`,
+        'xl/_rels/workbook.xml.rels': xml + `<Relationships xmlns="${pkg}">
+          <Relationship Id="rId1" Type="${rel}/worksheet" Target="worksheets/sheet1.xml"/>
+          <Relationship Id="rId2" Type="${rel}/styles" Target="styles.xml"/>
+        </Relationships>`,
+        'xl/styles.xml': xml + `<styleSheet xmlns="${ns}">
+          <fonts count="3">
+            <font><sz val="11"/><name val="Calibri"/></font>
+            <font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font>
+            <font><u/><sz val="11"/><color rgb="FF245E55"/><name val="Calibri"/></font>
+          </fonts>
+          <fills count="3"><fill><patternFill patternType="none"/></fill>
+            <fill><patternFill patternType="gray125"/></fill>
+            <fill><patternFill patternType="solid"><fgColor rgb="FF173D40"/><bgColor indexed="64"/></patternFill></fill>
+          </fills>
+          <borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders>
+          <cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
+          <cellXfs count="3">
+            <xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>
+            <xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/>
+            <xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1"/>
+          </cellXfs>
+          <cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>
+        </styleSheet>`,
+        'xl/worksheets/sheet1.xml': xml + `<worksheet xmlns="${ns}" xmlns:r="${rel}">
+          <dimension ref="A1:E${last}"/>
+          <sheetViews><sheetView workbookViewId="0">
+            <pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/>
+            <selection pane="bottomLeft" activeCell="A2" sqref="A2"/>
+          </sheetView></sheetViews>
+          <sheetFormatPr defaultRowHeight="16"/>
+          <cols>
+            <col min="1" max="1" width="32" customWidth="1"/>
+            <col min="2" max="2" width="27" customWidth="1"/>
+            <col min="3" max="3" width="18" customWidth="1"/>
+            <col min="4" max="4" width="25" customWidth="1"/>
+            <col min="5" max="5" width="45" customWidth="1"/>
+          </cols>
+          <sheetData>${rows.join('')}</sheetData>
+          <autoFilter ref="A1:E${last}"/>
+          <dataValidations count="1">
+            <dataValidation type="list" allowBlank="1" showErrorMessage="0" sqref="D2:D${last}">
+              <formula1>"Gemastert,Sammle ich,Tausche ich,Noch offen"</formula1>
+            </dataValidation>
+          </dataValidations>
+          <hyperlinks>${links.join('')}</hyperlinks>
+        </worksheet>`,
+        'xl/worksheets/_rels/sheet1.xml.rels': xml + `<Relationships xmlns="${pkg}">${linkRelations.join('')}</Relationships>`
+      };
+
+      return excelZip(files);
+    }
+
+    // Die vollständige Liste unabhängig vom Suchfilter herunterladen
+    function downloadExcel() {
+      if (!loaded || !sets.length) return;
+      try {
+        const file = new Blob(excelDatei(sets), {
+          type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+        });
+        const url = URL.createObjectURL(file);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = 'Schokofrosch-Setliste.xlsx';
+        document.body.append(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(url),30000);
+      } catch (error) {
+        $('status').textContent = 'Der Excel-Download ist fehlgeschlagen. Bitte versuche es erneut.';
+        console.error(error);
+      }
+    }
+
     // Suchfeld, Kategorienfilter und Schaltflächen
     $('search').addEventListener('input',render);
     $('category').addEventListener('change',render);
@@ -856,10 +1047,9 @@
     });
     $('reload').addEventListener('click',load);
 
-    // Die vollständige Tabelle herunterladen oder eine eigene Kopie anlegen
-    const spreadsheetUrl = 'https://docs.google.com/spreadsheets/d/' + SHEET_ID;
-    $('downloadExcel').href = spreadsheetUrl + '/export?format=xlsx';
-    $('copySheet').href = spreadsheetUrl + '/copy';
+    // Excel lokal erzeugen; Google Sheets weiterhin als separate Kopie anbieten
+    $('downloadExcel').addEventListener('click',downloadExcel);
+    $('copySheet').href = 'https://docs.google.com/spreadsheets/d/' + SHEET_ID + '/copy';
 
     // Beim Öffnen die aktuelle Setliste laden
     load();
