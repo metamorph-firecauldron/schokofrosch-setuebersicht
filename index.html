@@ -162,13 +162,7 @@
       font-size: 13px
     }
 
-    .export-links {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px
-    }
-
-    .export-links > * {
+    .export button {
       display: inline-flex;
       align-items: center;
       justify-content: center;
@@ -183,28 +177,18 @@
       text-decoration: none
     }
 
-    .export-links button:hover:not(:disabled) {
+    .export button:hover:not(:disabled) {
       background: #285b56
     }
 
-    .export-links button:disabled {
+    .export button:disabled {
       opacity: .5;
       cursor: not-allowed
     }
 
-    .export-links a {
-      background: transparent;
-      color: var(--green)
-    }
-
-    .export-links a:hover {
-      background: #e8dfc7
-    }
-
     @media(max-width:600px) {
-      .export-links > * {
-        flex: 1 1 135px;
-        text-align: center
+      .export button {
+        width: 100%
       }
     }
 
@@ -654,10 +638,7 @@
         <!-- Eigene Setliste zum Sammeln und Tauschen -->
         <div class="export">
           <p>Du möchtest festhalten, welche Sets du bereits gemastert hast oder noch sammelst? Lade dir dafür eine einfache Excel-Liste mit Platz für deinen Sammelstatus und eigene Notizen herunter – ganz ohne Google-Konto.</p>
-          <div class="export-links">
-            <button id="downloadExcel" type="button" disabled>Excel herunterladen</button>
-            <a id="copySheet" target="_blank" rel="noopener noreferrer">Google-Sheets-Kopie erstellen</a>
-          </div>
+          <button id="downloadExcel" type="button" disabled>Excel herunterladen</button>
         </div>
         <!-- Trefferanzahl und Aktualisierung -->
         <div class="status">
@@ -1047,9 +1028,8 @@
     });
     $('reload').addEventListener('click',load);
 
-    // Excel lokal erzeugen; Google Sheets weiterhin als separate Kopie anbieten
+    // Excel-Datei direkt im Browser erstellen
     $('downloadExcel').addEventListener('click',downloadExcel);
-    $('copySheet').href = 'https://docs.google.com/spreadsheets/d/' + SHEET_ID + '/copy';
 
     // Beim Öffnen die aktuelle Setliste laden
     load();
