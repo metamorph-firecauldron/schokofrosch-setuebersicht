@@ -790,7 +790,7 @@
         for (const t of [s.name, s.category]) {
           const td = document.createElement('td');
           td.textContent = t;
-          if (t === s.name) {
+          if (tr.children.length === 0) {
             const date = document.createElement('small');
             date.className = 'set-date';
             date.textContent = 'Katalogdatum: ' + dateLabel(s.date);
