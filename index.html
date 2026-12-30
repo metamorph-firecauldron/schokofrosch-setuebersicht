@@ -93,7 +93,7 @@
 
     .controls {
       display: grid;
-      grid-template-columns: minmax(0,1.3fr) minmax(0,1fr) minmax(0,1fr) auto;
+      grid-template-columns: minmax(0,1.2fr) minmax(0,.9fr) minmax(0,1fr) minmax(0,.7fr) minmax(0,.8fr) auto;
       gap: 12px;
       align-items: end
     }
@@ -679,6 +679,14 @@
               <option value="newest">Neueste Sets zuerst</option>
             </select>
           </div>
+          <div>
+            <label for="letter">Anfangsbuchstabe</label>
+            <select id="letter"><option value="">Alle Buchstaben</option></select>
+          </div>
+          <div>
+            <label for="year">Jahr</label>
+            <select id="year"><option value="">Alle Jahre</option></select>
+          </div>
           <button id="reset" type="button">Zurücksetzen</button>
         </div>
         <!-- Eigene Setliste zum Sammeln und Tauschen -->
@@ -798,7 +806,13 @@
     // Die aktuelle Auswahl wird für die Anzeige und den Excel-Download verwendet.
     function filteredSets() {
       const term = norm($('search').value), cat = $('category').value;
-      return sortSets(sets.filter(s => (!cat || s.category === cat) && norm(s.name).includes(term)));
+      const letter = $('letter').value, year = $('year').value;
+      return sortSets(sets.filter(s =>
+        (!cat || s.category === cat) &&
+        (!letter || s.name.trim().charAt(0).toLocaleUpperCase('de') === letter) &&
+        (!year || s.date?.slice(0,4) === year) &&
+        norm(s.name).includes(term)
+      ));
     }
 
     // Setnamen und Kategorien filtern, Treffer anzeigen
@@ -870,6 +884,14 @@
         ...[...new Set(sets.map(s => s.category))].sort(collator.compare).map(c => new Option(c,c))
       );
       if ([...$('category').options].some(o => o.value === old)) $('category').value = old;
+
+      const oldLetter = $('letter').value, oldYear = $('year').value;
+      const letters = [...new Set(sets.map(s => s.name.trim().charAt(0).toLocaleUpperCase('de')).filter(Boolean))].sort(collator.compare);
+      const years = [...new Set(sets.map(s => s.date?.slice(0,4)).filter(Boolean))].sort((a,b) => b.localeCompare(a));
+      $('letter').replaceChildren(new Option('Alle Buchstaben',''), ...letters.map(c => new Option(c,c)));
+      $('year').replaceChildren(new Option('Alle Jahre',''), ...years.map(y => new Option(y,y)));
+      if ([...$('letter').options].some(o => o.value === oldLetter)) $('letter').value = oldLetter;
+      if ([...$('year').options].some(o => o.value === oldYear)) $('year').value = oldYear;
 
       $('total').textContent = sets.length.toLocaleString('de-DE');
       loaded = true;
@@ -1117,10 +1139,14 @@
     // Suchfeld, Kategorienfilter und Schaltflächen
     $('search').addEventListener('input',render);
     $('category').addEventListener('change',render);
+    $('letter').addEventListener('change',render);
+    $('year').addEventListener('change',render);
     $('sort').addEventListener('change',render);
     $('reset').addEventListener('click',() => {
       $('search').value = '';
       $('category').value = '';
+      $('letter').value = '';
+      $('year').value = '';
       $('sort').value = 'az';
       render();
       $('search').focus()
